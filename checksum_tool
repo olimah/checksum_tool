@@ -1,0 +1,166 @@
+#!/usr/libexec/platform-python
+
+# Copyright (c) 2026 Oliver Mahmoudi
+# All rights reserved.
+#
+# Redistribution and use in source and binary forms, with or without
+# modification, are permitted providing that the following conditions 
+# are met:
+# 1. Redistributions of source code must retain the above copyright
+#    notice, this list of conditions and the following disclaimer.
+# 2. Redistributions in binary form must reproduce the above copyright
+#    notice, this list of conditions and the following disclaimer in the
+#    documentation and/or other materials provided with the distribution.
+#
+# THIS SOFTWARE IS PROVIDED BY THE AUTHOR ``AS IS'' AND ANY EXPRESS OR
+# IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+# WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE
+# ARE DISCLAIMED.  IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY
+# DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL
+# DAMAGES (INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS
+# OR SERVICES; LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION)
+# HOWEVER CAUSED AND ON ANY THEORY OF LIABILITY, WHETHER IN CONTRACT,
+# STRICT LIABILITY, OR TORT (INCLUDING NEGLIGENCE OR OTHERWISE) ARISING
+# IN ANY WAY OUT OF THE USE OF THIS SOFTWARE, EVEN IF ADVISED OF THE
+# POSSIBILITY OF SUCH DAMAGE.
+
+import argparse
+import hashlib
+import os
+import sys
+
+def calculate_hash(arg, algo):
+	hash = hashlib.new(algo)
+
+	with open(arg, "rb") as f:
+		for l in f:
+			hash.update(l)
+
+	return hash.hexdigest()
+
+def check_file(file):
+	retval = False
+
+	if os.path.isdir(file):
+		print(f"{file} is a directory")
+		return retval
+
+	if not os.path.isfile(file):
+		print(f"no such file: {file}")
+		return retval
+
+	if not os.access(file, os.R_OK):
+		print(f"cannot access {file}")
+		return retval
+
+	retval = True
+	return retval
+
+def check_file_entry(arg, digest, line, line_count, bsd_style_cs):
+	retval = False
+
+	if l[0] == "\n" or l[0] == "#":
+		return retval
+
+	line = line.rstrip("\n")
+	line = line.split(" ")
+
+	try:
+		if bsd_style_cs:
+			if arg == line[1].strip("()") and digest == line[3]:
+				retval = True
+		elif arg == line[2] and digest == line[0]:
+				retval = True
+	except IndexError:
+			print(f"line: {line_count} not properly formatted")
+
+	return retval
+
+### Entry point ###
+parser = argparse.ArgumentParser(
+	prog="checksum_tool",
+	description="Calculate a file's checksum and optionally validate it")
+parser.add_argument("arg",
+	help="file to compute checksum for",
+	nargs="+")
+parser.add_argument("-a", "--algorithm",
+	help="hash-algorithm to use - defaults to sha256",
+	choices=["md5", "sha256", "sha512"],
+	default="sha256")
+parser.add_argument("-b", "--bsd",
+	help="output (or interpret) the checksum as BSD-style checksum. The default is GNU-mode",
+	action="store_true")
+me_group = parser.add_mutually_exclusive_group()
+me_group.add_argument("-s", "--sum",
+	help="checksum to validate the first positional argument against")
+me_group.add_argument("-f", "--file",
+	help="take the checksum to validate the first positional argument against from FILE")
+parser.add_argument("-v", "--verbose",
+	help="be more verbose",
+	action="store_true")
+arguments = parser.parse_args()
+
+args = arguments.arg
+algo = arguments.algorithm
+bsd_style_cs = False
+check_by_sum = False
+check_by_file = False
+cs_in_file_found = False
+retval = 1
+
+if arguments.bsd:
+	bsd_style_cs = True
+
+if arguments.sum is not None:
+	sum = arguments.sum
+	check_by_sum = True
+
+if arguments.file is not None:
+	if len(arguments.file) == 0:
+		print("-f needs an actual argument")
+		sys.exit(retval)
+
+	file = arguments.file
+	check_by_file = True
+
+if check_by_sum:
+	if check_file(args[0]):
+		digest = calculate_hash(args[0], algo)
+		if sum == digest:
+			retval = 0
+			if arguments.verbose:
+				print(f"{algo}-checksums compare ok")
+		else:
+			print(f"{algo}-checksums do not match")
+elif check_by_file:
+	if check_file(args[0]):
+		digest = calculate_hash(args[0], algo)
+		if check_file(file):
+			with open(file) as f:
+				line_count = 0
+				for l in f:
+					line_count = line_count + 1
+					if check_file_entry(args[0], digest, l, line_count, bsd_style_cs):
+						cs_in_file_found = True
+						retval = 0
+						if arguments.verbose:
+							print(f"{algo}-checksums compare ok")
+						break
+				f.close()
+
+			if not cs_in_file_found:
+				print(f"{algo}-checksum: no matching line found")
+else:
+	retval = 0
+	for arg in args:
+		if check_file(arg):
+			digest = calculate_hash(arg, algo)
+			if bsd_style_cs:
+				s = f"{algo.upper()} ({arg}) = {digest}"
+			else:
+				s = f"{digest}  {arg}"
+			print(s)
+		else:
+			retval = retval + 1
+
+sys.exit(retval)
