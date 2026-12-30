@@ -1,0 +1,58 @@
+." Manpage for checksum_tool
+.".RI [ underlined ]
+.TH checksum_tool 1 "December 2026" "checksum_tool 0.1" "Manpage for checksum_tool"
+.SH NAME
+checksum_tool \- calculate and verify checksums
+.SH SYNOPSIS
+.BR "checksum_tool " "[ -a ALGO ] [ -b ] [ -h ] [ -v ] arg [arg ...]"
+.PP
+.BR "checksum_tool " "[ -a ALGO ] [ -b ] [ -f FILE | -s SUM ] [ -h ] [ -v ] arg"
+.br
+.SH DESCRIPTION
+checksum_tool is a Python script that can be used, to calculate or verify checksums of files.
+.PP
+The utility essentially operates in one of two modes:
+.PP
+1. Calculate-Mode
+.PP
+2. Verify-Mode
+.PP
+In \fBcalculate-mode\fR, which is entered into, when the utility is invoked without the \fB-f\fR or \fB-s\fR switches, the checksum is calculated for each positional argument.
+.PP
+Upon invocation with either the \fB-f\fR or \fB-s\fR option, \fBverify-mode\fR is assumed. In this mode checksum_tool verifies the checksum of the first positional argument with the information provided by one of the respective switches. Any other positional arguments passed in this mode are ignored.
+.SH OPTIONS
+.TP
+.B -a ALGO, --algorithm ALGO
+use ALGO to calculate (or verify) the message digest. Supported algorithms are: \fBMD5\fR, \fBSHA256\fR and \fBSHA512\fR. These need to be passed in lower-case. If this option is not specified, SHA256 is assumed as the default.
+.TP
+.B -b, --bsd
+generate or validate a BSD-style checksum instead of a GNU-mode one.
+.TP
+.B -f FILE, --file FILE
+in verify-mode compare the checksum of the first positional argument to a matching entry in FILE. Empty lines and lines whose first character is a '#' are ignored when FILE is parsed. This option is mutually exclusive with the -s option.
+.TP
+.B -h, --help
+show a help menu and exit.
+.TP
+.B -s SUM, --sum SUM
+in verify-mode compare the checksum of the first positional argument to SUM. This option is mutually exclusive with the -f option.
+.TP
+.B -v, --verbose
+be more verbose.
+.SH EXAMPLES
+.PP
+1. Calculate the SHA256 message digest for several files:
+.PP
+checksum_tool file_1 file_2 file_3
+.PP
+2. Calculate the SHA512 message digest for file_1 in BSD-mode:
+.PP
+checksum_tool -a sha512 -b file_1
+.PP
+3. Verify the SHA512 checksum for file_1 in BSD-mode, deriving the comparison-sum from the file CHECKSUM:
+.PP
+checksum_tool -a sha512 --bsd -f CHECKSUM --verbose file_1
+.SH BUGS
+Please report when found.
+.SH AUTHOR
+Oliver Mahmoudi (contact@olivermahmoudi.com)
