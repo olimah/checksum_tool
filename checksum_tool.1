@@ -1,12 +1,12 @@
 ." Manpage for checksum_tool
 .".RI [ underlined ]
-.TH checksum_tool 1 "December 2026" "checksum_tool 0.1" "Manpage for checksum_tool"
+.TH checksum_tool 1 "December 2026" "checksum_tool 0.1.0" "Manpage for checksum_tool"
 .SH NAME
 checksum_tool \- calculate and verify checksums
 .SH SYNOPSIS
-.BR "checksum_tool " "[ -a ALGO ] [ -b ] [ -h ] [ -v ] arg [arg ...]"
+.BR "checksum_tool " "[ -a ALGO ] [ -b ] [ -h ] [ -v ] [ -V ] arg [arg ...]"
 .PP
-.BR "checksum_tool " "[ -a ALGO ] [ -b ] [ -f FILE | -s SUM ] [ -h ] [ -v ] arg"
+.BR "checksum_tool " "[ -a ALGO ] [ -b ] [ -f FILE | -s SUM ] [ -h ] [ -v ] [ -V ] arg"
 .br
 .SH DESCRIPTION
 checksum_tool is a Python script that can be used, to calculate or verify checksums of files.
@@ -39,6 +39,9 @@ in verify-mode compare the checksum of the first positional argument to SUM. Thi
 .TP
 .B -v, --verbose
 be more verbose.
+.TP
+.B -V, --version
+show program version and exit.
 .SH EXAMPLES
 .PP
 1. Calculate the SHA256 message digest for several files:
