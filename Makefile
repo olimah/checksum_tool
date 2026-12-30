@@ -4,16 +4,23 @@
 # Variables
 BINARY=checksum_tool
 CP=/usr/bin/cp
-RM=/usr/bin/rm
+GZIP=/usr/bin/gzip -k
 INSTALL=/usr/bin/install -m 755
 INSTALLPATH=/usr/local/bin
-#MANPAGE=checksum_tool.1
-#MANPATH=/usr/local/share/man/man1
+RM=/usr/bin/rm -vf
+MANPAGE=checksum_tool.1
+MANPAGE_GZ=checksum_tool.1.gz
+MANPATH=/usr/local/share/man/man1
 
 install: $(BINARY)
 	$(INSTALL) $(BINARY) $(INSTALLPATH)
-#	$(CP) $(MANPAGE) $(MANPATH)
+	$(GZIP) $(MANPAGE)
+	$(CP) $(MANPAGE_GZ) $(MANPATH)
 
-remove:
-	$(RM) -vf $(INSTALLPATH)/$(BINARY)
-	$(RM) -vf $(MANPATH)/$(MANPAGE)
+deinstall:
+	$(RM) $(INSTALLPATH)/$(BINARY)
+	$(RM) $(MANPATH)/$(MANPAGE_GZ)
+
+.PHONY: clean
+clean:
+	$(RM) $(MANPAGE_GZ)
